@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Differential Equations Explorer</title>
+<script src="https://cdn.plot.ly/plotly-2.35.0.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
+<style>
+  :root {
+    --bg: #0f0f13;
+    --surface: #1a1a24;
+    --border: #2a2a3a;
+    --text: #e0e0e8;
+    --muted: #8888a0;
+    --accent: #6c8cff;
+    --accent2: #ff6c8c;
+    --accent3: #6cffc8;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  header {
+    text-align: center;
+    padding: 3rem 1rem 1.5rem;
+    background: linear-gradient(180deg, #16162a 0%, var(--bg) 100%);
+  }
+
+  header h1 {
+    font-size: 2.4rem;
+    font-weight: 300;
+    letter-spacing: 0.04em;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  header p {
+    color: var(--muted);
+    font-size: 1.05rem;
+    margin-top: 0.5rem;
+    max-width: 720px;
+    margin-inline: auto;
+  }
+
+  .controls {
+    display: flex;
+    justify-content: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    padding: 1.5rem 1rem;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .controls button {
+    background: var(--surface);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 0.5rem 1.1rem;
+    border-radius: 999px;
+    font-size: 0.92rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Courier New', monospace;
+  }
+
+  .controls button:hover {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+
+  .controls button.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  .card {
+    max-width: 1100px;
+    margin: 0 auto 2rem;
+    padding: 0 1rem;
+  }
+
+  .card-inner {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .card-header {
+    padding: 1.5rem 2rem 0.5rem;
+  }
+
+  .card-header h2 {
+    font-size: 1.35rem;
+    font-weight: 400;
+  }
+
+  .card-header .formula {
+    font-family: 'Courier New', monospace;
+    color: var(--accent);
+    font-size: 0.95rem;
+    margin-top: 0.35rem;
+  }
+
+  .card-header .description {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-top: 0.35rem;
+  }
+
+  .plot-container {
+    width: 100%;
+    height: 500px;
+  }
+
+  .plot-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+  }
+
+  .plot-row .plot-container {
+    height: 420px;
+  }
+
+  .sliders {
+    padding: 0.75rem 2rem 1.25rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 0.75rem 1.5rem;
+  }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .slider-row label {
+    font-size: 0.88rem;
+    color: var(--muted);
+    white-space: nowrap;
+    min-width: 3.5rem;
+  }
+
+  .slider-row input[type="range"] {
+    flex: 1;
+    accent-color: var(--accent);
+    height: 4px;
+  }
+
+  .slider-row .val {
+    font-family: 'Courier New', monospace;
+    color: var(--accent);
+    min-width: 3.5rem;
+    text-align: right;
+    font-size: 0.95rem;
+  }
+
+  .inline-controls {
+    padding: 0.25rem 2rem 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+  }
+
+  .inline-controls select,
+  .inline-controls button {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 0.4rem 0.9rem;
+    border-radius: 999px;
+    font-size: 0.88rem;
+    font-family: 'Courier New', monospace;
+    cursor: pointer;
+  }
+
+  .inline-controls button:hover {
+    border-color: var(--accent);
+  }
+
+  .inline-controls .pill {
+    background: rgba(108,140,255,0.1);
+    color: var(--accent);
+    border: 1px solid rgba(108,140,255,0.35);
+  }
+
+  .matrix-grid {
+    display: inline-grid;
+    grid-template-columns: repeat(2, 5rem);
+    gap: 0.4rem;
+    padding: 0.25rem 2rem 0.5rem;
+  }
+
+  .matrix-grid input {
+    width: 5rem;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.4rem;
+    font-family: 'Courier New', monospace;
+    text-align: center;
+  }
+
+  .matrix-label {
+    padding: 0 2rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  .info-line {
+    padding: 0.5rem 2rem 0;
+    color: var(--accent3);
+    font-family: 'Courier New', monospace;
+    font-size: 0.9rem;
+  }
+
+  .hint {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.82rem;
+    padding: 0 1rem 1.25rem;
+  }
+
+  .legend-hint {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.82rem;
+    padding-bottom: 1.5rem;
+  }
+
+  @media (max-width: 700px) {
+    header h1 { font-size: 1.6rem; }
+    .plot-container { height: 360px; }
+    .plot-row { grid-template-columns: 1fr; }
+    .plot-row .plot-container { height: 320px; }
+    .card-header { padding: 1rem 1rem 0.4rem; }
+    .sliders { padding: 0.5rem 1rem 1rem; }
+    .inline-controls { padding: 0.25rem 1rem 1rem; }
+    .info-line { padding: 0.5rem 1rem 0; }
+    .matrix-grid { padding: 0.25rem 1rem 0.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Differential Equations Explorer</h1>
+  <p>Interactive journeys through the differential equations that describe motion, diffusion, waves and resonance — with live RK4 integration, direction fields, phase portraits and animated PDE solutions.</p>
+</header>
+
+<div class="controls" id="topic-buttons"></div>
+
+<div id="cards-container"></div>
+
+<div class="legend-hint">Drag to pan · Scroll to zoom · Double-click to reset · Click where indicated to launch trajectories</div>
+
+<script>
+// ── Numerical utilities ────────────────────────────────────────────
+
+function linspace(a, b, n) {
+  const arr = new Array(n);
+  const step = (b - a) / (n - 1);
+  for (let i = 0; i < n; i++) arr[i] = a + i * step;
+  return arr;
+}
+
+function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+
+// Generic RK4 for vector ODE: dy/dt = f(t, y), y is Array
+function rk4Step(f, t, y, h) {
+  const k1 = f(t, y);
+  const y2 = y.map((yi, i) => yi + 0.5 * h * k1[i]);
+  const k2 = f(t + 0.5 * h, y2);
+  const y3 = y.map((yi, i) => yi + 0.5 * h * k2[i]);
+  const k3 = f(t + 0.5 * h, y3);
+  const y4 = y.map((yi, i) => yi + h * k3[i]);
+  const k4 = f(t + h, y4);
+  return y.map((yi, i) => yi + (h / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]));
+}
+
+function rk4Integrate(f, t0, y0, h, nSteps) {
+  const ts = [t0];
+  const ys = [y0.slice()];
+  let y = y0.slice();
+  let t = t0;
+  for (let i = 0; i < nSteps; i++) {
+    y = rk4Step(f, t, y, h);
+    t += h;
+    ts.push(t);
+    ys.push(y.slice());
+    // Early escape if diverging
+    if (y.some(v => !isFinite(v) || Math.abs(v) > 1e6)) break;
+  }
+  return { ts, ys };
+}
+
+// ── Shared layout template ─────────────────────────────────────────
+
+const LAYOUT = {
+  paper_bgcolor: 'transparent',
+  plot_bgcolor: 'rgba(0,0,0,0)',
+  font: { color: '#c0c0d0', family: 'Segoe UI, system-ui, sans-serif', size: 12 },
+  margin: { l: 55, r: 20, t: 20, b: 45 },
+  xaxis: { gridcolor: 'rgba(255,255,255,0.06)', zerolinecolor: 'rgba(255,255,255,0.15)', zerolinewidth: 1 },
+  yaxis: { gridcolor: 'rgba(255,255,255,0.06)', zerolinecolor: 'rgba(255,255,255,0.15)', zerolinewidth: 1 },
+  legend: { bgcolor: 'rgba(15,15,19,0.75)', bordercolor: 'rgba(255,255,255,0.1)', borderwidth: 1, font: { size: 11 }, x: 1, xanchor: 'right', y: 1 },
+  dragmode: 'pan',
+};
+
+const CFG = { responsive: true, scrollZoom: true, displayModeBar: false };
+
+// ── Topic definitions ──────────────────────────────────────────────
+
+const TOPICS = [
+  { id: 'direction', name: 'Direction fields' },
+  { id: 'oscillator', name: 'Damped oscillator' },
+  { id: 'phase',      name: 'Phase portraits' },
+  { id: 'series',     name: 'Series solutions' },
+  { id: 'wave',       name: 'Wave equation' },
+  { id: 'heat',       name: 'Heat equation' },
+  { id: 'green',      name: "Green's function" },
+];
+
+// ══════════════════════════════════════════════════════════════════
+// 1. Direction fields for first-order ODEs
+// ══════════════════════════════════════════════════════════════════
+
+const ODES = [
+  { id: 'exp',      label: "y' = y",             f: (x,y) => y,            xR:[-3,3], yR:[-3,3] },
+  { id: 'decay',    label: "y' = -xy",           f: (x,y) => -x*y,         xR:[-3,3], yR:[-3,3] },
+  { id: 'square',   label: "y' = x² + y²",       f: (x,y) => x*x + y*y,    xR:[-2,2], yR:[-2,2] },
+  { id: 'logistic', label: "y' = y(1 - y)",      f: (x,y) => y*(1-y),      xR:[-3,3], yR:[-0.5,1.8] },
+  { id: 'sinxy',    label: "y' = sin(x) - y",    f: (x,y) => Math.sin(x)-y,xR:[-6,6], yR:[-2.5,2.5] },
+  { id: 'rotate',   label: "y' = (x - y)/(x + y)", f: (x,y) => { const d = x+y; return Math.abs(d)<1e-6?0:(x-y)/d; }, xR:[-3,3], yR:[-3,3] },
+  { id: 'ricatti',  label: "y' = y² - x",        f: (x,y) => y*y - x,      xR:[-2,3], yR:[-3,3] },
+];
+
+function buildDirectionField(ode, nx = 22, ny = 22) {
+  const xs = linspace(ode.xR[0], ode.xR[1], nx);
+  const ys = linspace(ode.yR[0], ode.yR[1], ny);
+  const dx = (ode.xR[1] - ode.xR[0]) / nx;
+  const dy = (ode.yR[1] - ode.yR[0]) / ny;
+  const segX = [], segY = [];
+  const len = 0.45 * Math.min(dx, dy);
+  for (const x of xs) {
+    for (const y of ys) {
+      const slope = ode.f(x, y);
+      if (!isFinite(slope)) continue;
+      // Unit vector in (1, slope) direction
+      const norm = Math.sqrt(1 + slope * slope);
+      const ux = 1 / norm, uy = slope / norm;
+      segX.push(x - len * ux, x + len * ux, null);
+      segY.push(y - len * uy, y + len * uy, null);
+    }
+  }
+  return { segX, segY };
+}
+
+function renderDirectionCard() {
+  const ode = ODES.find(o => o.id === state.direction.odeId);
+  const { segX, segY } = buildDirectionField(ode);
+
+  const traces = [
+    {
+      x: segX, y: segY, mode: 'lines',
+      line: { color: 'rgba(108,140,255,0.55)', width: 1.3 },
+      hoverinfo: 'skip', showlegend: false, name: 'field',
+    },
+  ];
+
+  // Trajectories
+  state.direction.trajectories.forEach((tr, i) => {
+    traces.push({
+      x: tr.x, y: tr.y, mode: 'lines',
+      line: { color: ['#ff6c8c','#6cffc8','#ffc86c','#c86cff','#6cffff','#ffff6c'][i % 6], width: 2.4 },
+      name: `start (${tr.x0.toFixed(2)}, ${tr.y0.toFixed(2)})`,
+      hoverinfo: 'x+y',
+    });
+    traces.push({
+      x: [tr.x0], y: [tr.y0], mode: 'markers',
+      marker: { color: '#fff', size: 8, line: { color: '#000', width: 1 } },
+      hoverinfo: 'skip', showlegend: false,
+    });
+  });
+
+  const layout = {
+    ...LAYOUT,
+    xaxis: { ...LAYOUT.xaxis, range: ode.xR, title: 'x' },
+    yaxis: { ...LAYOUT.yaxis, range: ode.yR, title: 'y' },
+  };
+
+  const el = document.getElementById('plot-direction');
+  Plotly.react(el, traces, layout, CFG);
+
+  if (!state.direction.wired) {
+    el.on('plotly_click', ev => {
+      if (!ev.points || ev.points.length === 0) return;
+      const p = ev.points[0];
+      addTrajectory(p.x, p.y);
+    });
+    // Also allow clicks on empty canvas via relayout hack: use raw DOM listener
+    el.addEventListener('click', ev => {
+      // If Plotly did not intercept (blank area), compute x/y from pixel
+      if (ev.defaultPrevented) return;
+      const gd = el;
+      const bb = gd.getBoundingClientRect();
+      const xPix = ev.clientX - bb.left;
+      const yPix = ev.clientY - bb.top;
+      const xa = gd._fullLayout && gd._fullLayout.xaxis;
+      const ya = gd._fullLayout && gd._fullLayout.yaxis;
+      if (!xa || !ya) return;
+      const xData = xa.p2d(xPix - xa._offset);
+      const yData = ya.p2d(yPix - ya._offset);
+      if (xData < ode.xR[0] || xData > ode.xR[1] || yData < ode.yR[0] || yData > ode.yR[1]) return;
+      addTrajectory(xData, yData);
+    });
+    state.direction.wired = true;
+  }
+}
+
+function addTrajectory(x0, y0) {
+  const ode = ODES.find(o => o.id === state.direction.odeId);
+  const fWrap = (t, y) => [ode.f(t, y[0])];
+  const h = 0.02;
+  const N = 600;
+
+  // Integrate forward
+  const fwd = rk4Integrate(fWrap, x0, [y0], h, N);
+  // Integrate backward
+  const bwd = rk4Integrate(fWrap, x0, [y0], -h, N);
+
+  const xs = bwd.ts.slice().reverse().concat(fwd.ts.slice(1));
+  const ys = bwd.ys.map(v => v[0]).reverse().concat(fwd.ys.slice(1).map(v => v[0]));
+  // Clip to yR box
+  const out = { x: [], y: [], x0, y0 };
+  for (let i = 0; i < xs.length; i++) {
+    if (xs[i] < ode.xR[0] || xs[i] > ode.xR[1]) continue;
+    if (ys[i] < ode.yR[0] - 1 || ys[i] > ode.yR[1] + 1) { out.x.push(null); out.y.push(null); continue; }
+    out.x.push(xs[i]); out.y.push(ys[i]);
+  }
+  state.direction.trajectories.push(out);
+  renderDirectionCard();
+}
+
+// ══════════════════════════════════════════════════════════════════
+// 2. Damped driven harmonic oscillator
+// ══════════════════════════════════════════════════════════════════
+
+function renderOscillatorCard() {
+  const { zeta, w0, F, Omega } = state.oscillator;
+  const f = (t, y) => [y[1], -2 * zeta * w0 * y[1] - w0 * w0 * y[0] + F * Math.cos(Omega * t)];
+  const h = 0.02;
+  const N = 2000;
+  const { ts, ys } = rk4Integrate(f, 0, [0, 0], h, N);
+  const yArr = ys.map(v => v[0]);
+
+  // Time-domain response
+  const t1 = {
+    x: ts, y: yArr, mode: 'lines',
+    line: { color: '#6c8cff', width: 2 },
+    name: 'y(t)',
+  };
+  // Driving force (scaled for visibility)
+  const maxY = Math.max(...yArr.map(Math.abs)) || 1;
+  const scale = 0.5 * maxY / (F === 0 ? 1 : Math.abs(F));
+  const t2 = {
+    x: ts, y: ts.map(t => F * Math.cos(Omega * t) * scale),
+    mode: 'lines',
+    line: { color: '#ff6c8c', width: 1.3, dash: 'dot' },
+    name: 'F(t) (scaled)',
+  };
+
+  const layout1 = {
+    ...LAYOUT,
+    xaxis: { ...LAYOUT.xaxis, title: 't', range: [0, ts[ts.length - 1]] },
+    yaxis: { ...LAYOUT.yaxis, title: 'y' },
+  };
+  Plotly.react('plot-oscillator', [t1, t2], layout1, CFG);
+
+  // Characteristic roots: s² + 2ζω₀ s + ω₀² = 0 → s = -ζω₀ ± ω₀√(ζ²-1)
+  const disc = zeta * zeta - 1;
+  let roots;
+  if (disc >= 0) {
+    const sq = w0 * Math.sqrt(disc);
+    roots = [{ re: -zeta * w0 + sq, im: 0 }, { re: -zeta * w0 - sq, im: 0 }];
+  } else {
+    const sq = w0 * Math.sqrt(-disc);
+    roots = [{ re: -zeta * w0, im: sq }, { re: -zeta * w0, im: -sq }];
+  }
+
+  // Resonance curve (amplitude vs Ω)
+  const Os = linspace(0.01, 3 * w0, 300);
+  const Amps = Os.map(O => F / Math.sqrt((w0 * w0 - O * O) ** 2 + (2 * zeta * w0 * O) ** 2));
+
+  const r1 = {
+    x: Os, y: Amps, mode: 'lines',
+    line: { color: '#6cffc8', width: 2 },
+    name: '|H(Ω)|',
+  };
+  const r2 = {
+    x: [Omega], y: [F / Math.sqrt((w0 * w0 - Omega * Omega) ** 2 + (2 * zeta * w0 * Omega) ** 2)],
+    mode: 'markers',
+    marker: { color: '#ff6c8c', size: 11, symbol: 'diamond' },
+    name: 'current Ω',
+  };
+  const r3 = {
+    x: roots.map(r => r.re),
+    y: roots.map(r => r.im),
+    mode: 'markers',
+    marker: { color: '#ffc86c', size: 12, symbol: 'x' },
+    name: 'roots × scale (Re, Im)',
+    xaxis: 'x2', yaxis: 'y2',
+  };
+
+  const maxA = Math.max(...Amps);
+  const layout2 = {
+    ...LAYOUT,
+    xaxis: { ...LAYOUT.xaxis, title: 'Ω', range: [0, 3 * w0] },
+    yaxis: { ...LAYOUT.yaxis, title: '|H(Ω)|', range: [0, Math.min(maxA * 1.1, F / (2 * zeta * w0 * w0) * 3 + 1)] },
+  };
+  Plotly.react('plot-oscillator-resp', [r1, r2], layout2, CFG);
+
+  // Complex-plane root plot
+  const rootTrace = {
+    x: roots.map(r => r.re),
+    y: roots.map(r => r.im),
+    mode: 'markers',
+    marker: { color: '#ffc86c', size: 14, symbol: 'x-thin', line: { width: 3, color: '#ffc86c' } },
+    name: 'characteristic roots',
+  };
+  const imaxis = Math.max(1.2 * w0, 1);
+  const layout3 = {
+    ...LAYOUT,
+    xaxis: { ...LAYOUT.xaxis, title: 'Re(s)', range: [-imaxis, imaxis * 0.3], zeroline: true },
+    yaxis: { ...LAYOUT.yaxis, title: 'Im(s)', range: [-imaxis, imaxis], zeroline: true },
+  };
+  Plotly.react('plot-oscillator-roots', [rootTrace], layout3, CFG);
+
+  const info = document.getElementById('info-oscillator');
+  const type = zeta > 1 ? 'over-damped' : zeta === 1 ? 'critically damped' : zeta > 0 ? 'under-damped' : 'undamped';
+  info.textContent = `${type} · roots: ${roots.map(r => `${r.re.toFixed(3)}${r.im === 0 ? '' : (r.im > 0 ? '+' : '') + r.im.toFixed(3) + 'i'}`).join(',  ')}`;
+}
+
+// ══════════════════════════════════════════════════════════════════
+// 3. Phase portrait for 2×2 linear system
+// ══════════════════════════════════════════════════════════════════
+
+function classify2x2(a, b, c, d) {
+  const tr = a + d;
+  const det = a * d - b * c;
+  const disc = tr * tr - 4 * det;
+  // Eigenvalues
+  let lambdas;
+  if (disc >= 0) {
+    const sq = Math.sqrt(disc);
+    lambdas = [{ re: (tr + sq) / 2, im: 0 }, { re: (tr - sq) / 2, im: 0 }];
+  } else {
+    lambdas = [{ re: tr / 2, im: Math.sqrt(-disc) / 2 }, { re: tr / 2, im: -Math.sqrt(-disc) / 2 }];
+  }
+  let type;
+  if (Math.abs(det) < 1e-10) type = 'degenerate';
+  else if (disc < 0) {
+    if (Math.abs(tr) < 1e-8) type = 'centre';
+    else type = tr < 0 ? 'stable spiral' : 'unstable spiral';
+  } else {
+    if (det < 0) type = 'saddle';
+    else type = tr < 0 ? 'stable node' : 'unstable node';
+  }
+  return { tr, det, disc, lambdas, type };
+}
+
+function renderPhaseCard() {
+  const { a, b, c, d } = state.phase.A;
+  const cls = classify2x2(a, b, c, d);
+  const range = 3;
+
+  // Direction field
+  const n = 19;
+  const xs = linspace(-range, range, n);
+  const ys = linspace(-range, range, n);
+  const segX = [], segY = [];
+  const L = 0.6 * (2 * range / n) / 2;
+  for (const x of xs) {
+    for (const y of ys) {
+      const vx = a * x + b * y;
+      const vy = c * x + d * y;
+      const nrm = Math.sqrt(vx * vx + vy * vy);
+      if (nrm < 1e-10) continue;
+      const ux = vx / nrm, uy = vy / nrm;
+      segX.push(x - L * ux, x + L * ux, null);
+      segY.push(y - L * uy, y + L * uy, null);
+    }
+  }
+
+  const traces = [
+    { x: segX, y: segY, mode: 'lines', line: { color: 'rgba(108,140,255,0.45)', width: 1.2 }, hoverinfo: 'skip', showlegend: false },
+  ];
+
+  // Trajectories from a ring of initial conditions
+  const starts = [];
+  for (let k = 0; k < 12; k++) {
+    const th = (k / 12) * 2 * Math.PI;
+    starts.push([2.5 * Math.cos(th), 2.5 * Math.sin(th)]);
+  }
+  const fSys = (t, y) => [a * y[0] + b * y[1], c * y[0] + d * y[1]];
+  starts.forEach((s, idx) => {
+    const T = 4;
+    const h = 0.02;
+    const fwd = rk4Integrate(fSys, 0, s, h, T / h);
+    const bwd = rk4Integrate(fSys, 0, s, -h, T / h);
+    const xAll = bwd.ys.map(v => v[0]).reverse().concat(fwd.ys.slice(1).map(v => v[0]));
+    const yAll = bwd.ys.map(v => v[1]).reverse().concat(fwd.ys.slice(1).map(v => v[1]));
+    // Clip
+    const xClip = [], yClip = [];
+    for (let i = 0; i < xAll.length; i++) {
+      if (Math.abs(xAll[i]) > 4 || Math.abs(yAll[i]) > 4) { xClip.push(null); yClip.push(null); }
+      else { xClip.push(xAll[i]); yClip.push(yAll[i]); }
+    }
+    traces.push({
+      x: xClip, y: yClip, mode: 'lines',
+      line: { color: 'rgba(255,108,140,0.75)', width: 1.8 },
+      hoverinfo: 'skip', showlegend: false,
+    });
+  });
+
+  // Eigenvector lines if real eigenvalues
+  if (cls.disc >= 0) {
+    for (const lam of cls.lambdas) {
+      // (A - λI) v = 0 — pick v = (b, λ - a) or (λ - d, c)
+      let vx = b, vy = lam.re - a;
+      if (Math.abs(vx) + Math.abs(vy) < 1e-10) { vx = lam.re - d; vy = c; }
+      const nrm = Math.sqrt(vx * vx + vy * vy);
+      if (nrm < 1e-10) continue;
+      vx /= nrm; vy /= nrm;
+      traces.push({
+        x: [-range * vx, range * vx], y: [-range * vy, range * vy],
+        mode: 'lines', line: { color: '#6cffc8', width: 2, dash: 'dash' },
+        name: `eigenline (λ=${lam.re.toFixed(2)})`,
+      });
+    }
+  }
+
+  const layout1 = {
+    ...LAYOUT,
+    xaxis: { ...LAYOUT.xaxis, title: 'x', range: [-range, range], scaleanchor: 'y' },
+    yaxis: { ...LAYOUT.yaxis, title: 'y', range: [-range, range] },
+  };
+  Plotly.react('plot-phase', traces, layout1, CFG);
+
+  // Complex eigenvalue plot
+  const eigTrace = {
+    x: cls.lambdas.map(l => l.re),
+    y: cls.lambdas.map(l => l.im),
+    mode: 'markers+text',
+    marker: { color: '#ffc86c', size: 14, symbol: 'x-thin', line: { width: 3, color: '#ffc86c' } },
+    text: cls.lambdas.map((l, i) => `λ${i + 1}`),
+    textposition: 'top right',
+    textfont: { color: '#ffc86c' },
+    name: 'eigenvalues',
+  };
+  const rng = Math.max(1, Math.max(...cls.lambdas.map(l => Math.abs(l.re) + Math.abs(l.im))) * 1.4);
+  const layout2 = {
+    ...LAYOUT,
+    xaxis: { ...LAYOUT.xaxis, title: 'Re(λ)', range: [-rng, rng], zeroline: true },
+    yaxis: { ...LAYOUT.yaxis, title: 'Im(λ)', range: [-rng, rng], zeroline: true },
+  };
+  Plotly.react('plot-phase-eig', [eigTrace], layout2, CFG);
+
+  const info = document.getElementById('info-phase');
+  info.textContent = `trace = ${cls.tr.toFixed(3)}  ·  det = ${cls.det.toFixed(3)}  ·  λ = ${cls.lambdas.map(l => `${l.re.toFixed(3)}${l.im === 0 ? '' : (l.im > 0 ? '+' : '') + l.im.toFixed(3) + 'i'}`).join(', ')}  ·  ${cls.type}`;
+}
+
+// ══════════════════════════════════════════════════════════════════
+// 4. Series solutions: Bessel J₀, Legendre Pₙ, Airy
+// ══════════════════════════════════════════════════════════════════
+
+// Bessel J_n(x) via power series
+function besselJ(n, x) {
+  // J_n(x) = Σ (-1)^k / (k! (n+k)!) · (x/2)^(n+2k)
+  // For large |x| this power series loses accuracy, but works for |x| ≲ 20
+  const half = x / 2;
+  let term = Math.pow(half, n);
+  let nFact = 1;
+  for (let i = 2; i <= n; i++) nFact *= i;
+  term /= nFact;
+  let sum = term;
+  const sq = -half * half;
+  for (let k = 1; k < 120; k++) {
+    term *= sq / (k * (n + k));
+    sum += term;
+    if (Math.abs(term) < 1e-14 * Math.abs(sum)) break;
+  }
+  return sum;
+}
+
+// Legendre Pₙ via recurrence
+function legendreP(n, x) {
+  if (n === 0) return 1;
+  if (n === 1) return x;
+  let pm1 = 1, p = x;
+  for (let k = 2; k <= n; k++) {
+    const pn = ((2 * k - 1) * x * p - (k - 1) * pm1) / k;
+    pm1 = p;
+    p = pn;
+  }
+  return p;
+}
+
+function renderSeriesCard() {
+  const mode = state.series.mode;
+  const el = 'plot-series';
+
+  if (mode === 'bessel') {
+    const xs = linspace(0, 20, 600);
+    const traces = [];
+    const N = state.series.besselN;
+    const colors = ['#6c8cff', '#ff6c8c', '#6cffc8', '#ffc86c', '#c86cff', '#6cffff'];
+    for (let n = 0; n <= N; n++) {
+      traces.push({
+        x: xs, y: xs.map(x => besselJ(n, x)),
+        mode: 'lines',
+        line: { color: colors[n % colors.length], width: 2 },
+        name: `J_${n}(x)`,
+      });
+    }
+    const layout = { ...LAYOUT, xaxis: { ...LAYOUT.xaxis, title: 'x', range: [0, 20] }, yaxis: { ...LAYOUT.yaxis, title: 'J_n(x)', range: [-0.6, 1.05] } };
+    Plotly.react(el, traces, layout, CFG);
+    document.getElementById('info-series').textContent = `Bessel: x²y'' + x y' + (x² - n²) y = 0   ·   showing n = 0..${N}`;
+  } else if (mode === 'legendre') {
+    const xs = linspace(-1, 1, 500);
+    const traces = [];
+    const N = state.series.legN;
+    const colors = ['#6c8cff', '#ff6c8c', '#6cffc8', '#ffc86c', '#c86cff', '#6cffff'];
+    for (let n = 0; n <= N; n++) {
+      traces.push({
+        x: xs, y: xs.map(x => legendreP(n, x)),
+        mode: 'lines',
+        line: { color: colors[n % colors.length], width: 2 },
+        name: `P_${n}(x)`,
+      });
+    }
+    const layout = { ...LAYOUT, xaxis: { ...LAYOUT.xaxis, title: 'x', range: [-1, 1] }, yaxis: { ...LAYOUT.yaxis, title: 'P_n(x)', range: [-1.1, 1.1] } };
+    Plotly.react(el, traces, layout, CFG);
+    document.getElementById('info-series').textContent = `Legendre: (1 - x²) y'' - 2x y' + n(n+1) y = 0   ·   showing n = 0..${N}`;
+  } else if (mode === 'airy') {
+    // y'' = x y; integrate from x = -15 forward using RK4 with initial conditions (y, y') at x = -15
+    // We choose IC near Ai(x) asymptotic form, but allow user slider
+    const y0 = state.series.airy_y0;
+    const yp0 = state.series.airy_yp0;
+    const xStart = -12;
+    const h = 0.01;
+    const N = Math.round(18 / h);
+    const f = (x, v) => [v[1], x * v[0]];
+    const { ts, ys } = rk4Integrate(f, xStart, [y0, yp0], h, N);
+
+    const trace = {
+      x: ts, y: ys.map(v => v[0]),
+      mode: 'lines', line: { color: '#6cffc8', width: 2 },
+      name: 'y(x)',
+    };
+    const layout = { ...LAYOUT, xaxis: { ...LAYOUT.xaxis, title: 'x', range: [xStart, 6] }, yaxis: { ...LAYOUT.yaxis, title: 'y', range: [-2, 2.5] } };
+    Plotly.react(el, [trace], layout, CFG);
+    document.getElementById('info-series').textContent = `Airy: y'' = x y   ·   IC at x = ${xStart}: y = ${y0.toFixed(3)}, y' = ${yp0.toFixed(3)}   (integrated by RK4)`;
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════
+// 5. 1D wave equation
+// ══════════════════════════════════════════════════════════════════
+
+const waveState = { timer: null, t: 0 };
+
+function initialPulse(x, L) {
+  // Gaussian centred at L/2
+  const sig = L / 16;
+  return Math.exp(-((x - L / 2) / sig) ** 2);
+}
+
+function dAlembert(x, t, L, c) {
+  // Reflect the initial pulse on a finite string with fixed ends via method of images
+  // u(x,t) = 0.5 [ f*(x - c t) + f*(x + c t) ]  where f* is odd-2L-periodic extension
+  const ext = (s) => {
+    // Map s into [-L, L] via reflections about 0 and L
+    let u = ((s % (2 * L)) + 2 * L) % (2 * L); // u in [0, 2L)
+    if (u > L) u = 2 * L - u; // now in [0, L], reflecting
+    // Actually we need odd extension for Dirichlet BC
+    const mod = ((s % (2 * L)) + 2 * L) % (2 * L);
+    if (mod <= L) return initialPulse(mod, L);
+    return -initialPulse(2 * L - mod, L);
+  };
+  return 0.5 * (ext(x - c * t) + ext(x + c * t));
+}
+
+function modeSum(x, t, L, c, nModes) {
+  // Fourier expansion of initial pulse f(x), compute coefficients once and cache
+  if (!state.wave.coeffs || state.wave.coeffs.length < nModes) {
+    const K = Math.max(nModes, 60);
+    const arr = new Array(K);
+    const nx = 400;
+    const dx = L / (nx - 1);
+    for (let k = 1; k <= K; k++) {
+      let s = 0;
+      for (let i = 0; i < nx; i++) {
+        const xi = i * dx;
+        s += initialPulse(xi, L) * Math.sin(k * Math.PI * xi / L);
+      }
+      arr[k - 1] = (2 / L) * s * dx;
+    }
+    state.wave.coeffs = arr;
+  }
+  let u = 0;
+  for (let k = 1; k <= nModes; k++) {
+    u += state.wave.coeffs[k - 1] * Math.sin(k * Math.PI * x / L) * Math.cos(k * Math.PI * c * t / L);
+  }
+  return u;
+}
+
+function renderWaveCard() {
+  const { L, c, mode, nModes } = state.wave;
+  const xs = linspace(0, L, 260);
+  const ys = xs.map(x => mode === 'dalembert' ? dAlembert(x, waveState.t, L, c) : modeSum(x, waveState.t, L, c, nModes));
+
+  const trace = {
+    x: xs, y: ys, mode: 'lines',
+    line: { color: '#6c8cff', width: 2.5 },
+    fill: 'tozeroy', fillcolor: 'rgba(108,140,255,0.14)',
+    name: 'u(x, t)',
+  };
+  const layout = {
+    ...LAYOUT,
+    xaxis: { ...LAYOUT.xaxis, title: 'x', range: [0, L] },
+    yaxis: { ...LAYOUT.yaxis, title: 'u', range: [-1.2, 1.2] },
+    title: { text: `t = ${waveState.t.toFixed(2)}`, font: { color: '#8888a0', size: 12 }, x: 0.02, y: 0.95 },
+  };
+  Plotly.react('plot-wave', [trace], layout, CFG);
+}
+
+function startWaveAnim() {
+  if (waveState.timer) return;
+  waveState.timer = setInterval(() => {
+    waveState.t += 0.04;
+    if (waveState.t > 40) waveState.t = 0;
+    renderWaveCard();
+  }, 40);
+}
+function stopWaveAnim() { if (waveState.timer) { clearInterval(waveState.timer); waveState.timer = null; } }
+function resetWave() { waveState.t = 0; renderWaveCard(); }
+
+// ══════════════════════════════════════════════════════════════════
+// 6. 1D heat equation
+// ══════════════════════════════════════════════════════════════════
+
+const heatState = { timer: null, t: 0 };
+
+function heatInitial(x, L, profile) {
+  if (profile === 'step') return (x > L / 4 && x < 3 * L / 4) ? 1 : 0;
+  if (profile === 'triangle') {
+    const m = L / 2;
+    return Math.max(0, 1 - Math.abs(x - m) / (L / 4));
+  }
+  if (profile === 'sine') return Math.sin(Math.PI * x / L);
+  if (profile === 'spike') {
+    const s = L / 30;
+    return Math.exp(-((x - L / 2) / s) ** 2);
+  }
+  return 0;
+}
+
+function computeHeatCoeffs(L, profile, K) {
+  const arr = new Array(K);
+  const nx = 400;
+  const dx = L / (nx - 1);
+  for (let k = 1; k <= K; k++) {
+    let s = 0;
+    for (let i = 0; i < nx; i++) {
+      const xi = i * dx;
+      s += heatInitial(xi, L, profile) * Math.sin(k * Math.PI * xi / L);
+    }
+    arr[k - 1] = (2 / L) * s * dx;
+  }
+  return arr;
+}
+
+function heatSolve(x, t, L, alpha, K, coeffs) {
+  let u = 0;
+  for (let k = 1; k <= K; k++) {
+    u += coeffs[k - 1] * Math.sin(k * Math.PI * x / L) * Math.exp(-alpha * (k * Math.PI / L) ** 2 * t);
+  }
+  return u;
+}
+
+function ensureHeatCoeffs() {
+  const key = `${state.heat.L}_${state.heat.profile}`;
+  if (state.heat.coeffsKey !== key) {
+    state.heat.coeffs = computeHeatCoeffs(state.heat.L, state.heat.profile, 80);
+    state.heat.coeffsKey = key;
+  }
+}
+
+function renderHeatCard() {
+  ensureHeatCoeffs();
+  const { L, alpha } = state.heat;
+  const xs = linspace(0, L, 220);
+  const ys = xs.map(x => heatSolve(x, heatState.t, L, alpha, 80, state.heat.coeffs));
+  const y0 = xs.map(x => heatInitial(x, L, state.heat.profile));
+
+  const t1 = { x: xs, y: y0, mode: 'lines', line: { color: '#8888a0', width: 1.3, dash: 'dot' }, name: 'u(x,0)' };
+  const t2 = { x: xs, y: ys, mode: 'lines', line: { color: '#ff6c8c', width: 2.5 }, fill: 'tozeroy', fillcolor: 'rgba(255,108,140,0.14)', name: 'u(x,t)' };
+
+  const layout = {
+    ...LAYOUT,
+    xaxis: { ...LAYOUT.xaxis, title: 'x', range: [0, L] },
+    yaxis: { ...LAYOUT.yaxis, title: 'u', range: [-0.3, 1.2] },
+    title: { text: `t = ${heatState.t.toFixed(3)}`, font: { color: '#8888a0', size: 12 }, x: 0.02, y: 0.95 },
+  };
+  Plotly.react('plot-heat', [t1, t2], layout, CFG);
+}
+
+function startHeatAnim() {
+  if (heatState.timer) return;
+  heatState.timer = setInterval(() => {
+    heatState.t += 0.005;
+    if (heatState.t > 2.5) heatState.t = 0;
+    renderHeatCard();
+  }, 40);
+}
+function stopHeatAnim() { if (heatState.timer) { clearInterval(heatState.timer); heatState.timer = null; } }
+function resetHeat() { heatState.t = 0; renderHeatCard(); }
+
+// ══════════════════════════════════════════════════════════════════
+// 7. Green's function for driven oscillator
+// ══════════════════════════════════════════════════════════════════
+
+const FORCES = [
+  { id: 'pulse',  label: 'short pulse',        f: t => (t > 1 && t < 1.4) ? 1.5 : 0 },
+  { id: 'step',   label: 'unit step at t=1',   f: t => t >= 1 ? 1 : 0 },
+  { id: 'square', label: 'square wave',        f: t => Math.sin(t) > 0 ? 1 : -1 },
+  { id: 'chirp',  label: 'chirp (increasing ω)', f: t => Math.sin(0.3 * t + 0.05 * t * t) },
+  { id: 'double', label: 'two pulses',         f: t => ((t > 1 && t < 1.3) || (t > 4 && t < 4.3)) ? 1.5 : 0 },
+  { id: 'noise',  label: 'smooth random',      f: t => {
+      // Deterministic pseudo-random smooth signal
+      return 0.7 * Math.sin(0.7 * t) + 0.5 * Math.sin(1.9 * t + 1.1) + 0.3 * Math.sin(3.3 * t + 0.4);
+    } },
+];
+
+function greensFunction(tau, zeta, w0) {
+  if (tau < 0) return 0;
+  const disc = zeta * zeta - 1;
+  if (disc < 0) {
+    const wd = w0 * Math.sqrt(-disc);
+    return Math.exp(-zeta * w0 * tau) * Math.sin(wd * tau) / wd;
+  } else if (disc > 0) {
+    const sq = w0 * Math.sqrt(disc);
+    const rp = -zeta * w0 + sq;
+    const rm = -zeta * w0 - sq;
+    return (Math.exp(rp * tau) - Math.exp(rm * tau)) / (rp - rm);
+  } else {
+    return tau * Math.exp(-zeta * w0 * tau);
+  }
+}
+
+function renderGreenCard() {
+  const { zeta, w0, forceId } = state.green;
+  const force = FORCES.find(f => f.id === forceId);
+  const T = 20;
+  const dt = 0.04;
+  const N = Math.round(T / dt);
+  const ts = linspace(0, T, N + 1);
+
+  // Convolution via direct trapezoid: y(t) = ∫₀^t G(t-τ) F(τ) dτ
+  const Fvals = ts.map(t => force.f(t));
+  const Gvals = ts.map(t => greensFunction(t, zeta, w0));
+  const y = new Array(N + 1).fill(0);
+  for (let i = 0; i <= N; i++) {
+    let s = 0;
+    for (let j = 0; j <= i; j++) {
+      const tau = j * dt;
+      const w = (j === 0 || j === i) ? 0.5 : 1.0;
+      s += w * Gvals[i - j] * Fvals[j];
+    }
+    y[i] = s * dt;
+  }
+
+  const tG = { x: ts, y: Gvals, mode: 'lines', line: { color: '#6cffc8', width: 2 }, name: 'G(t)' };
+  const tF = { x: ts, y: Fvals, mode: 'lines', line: { color: '#ff6c8c', width: 1.6 }, name: 'F(t)' };
+  const tY = { x: ts, y: y,     mode: 'lines', line: { color: '#6c8cff', width: 2.4 }, name: 'y(t) = (G ⋆ F)(t)' };
+
+  const layout1 = {
+    ...LAYOUT,
+    xaxis: { ...LAYOUT.xaxis, title: 't', range: [0, T] },
+    yaxis: { ...LAYOUT.yaxis, title: 'G, F' },
+  };
+  Plotly.react('plot-green-kernel', [tG, tF], layout1, CFG);
+
+  const layout2 = {
+    ...LAYOUT,
+    xaxis: { ...LAYOUT.xaxis, title: 't', range: [0, T] },
+    yaxis: { ...LAYOUT.yaxis, title: 'y(t)' },
+  };
+  Plotly.react('plot-green-resp', [tY], layout2, CFG);
+}
+
+// ══════════════════════════════════════════════════════════════════
+// State & UI construction
+// ══════════════════════════════════════════════════════════════════
+
+const state = {
+  activeTopic: 'direction',
+  direction: { odeId: 'logistic', trajectories: [], wired: false },
+  oscillator: { zeta: 0.1, w0: 1.5, Omega: 1.5, F: 1.0 },
+  phase: { A: { a: 0, b: 1, c: -1, d: -0.2 } },
+  series: { mode: 'bessel', besselN: 3, legN: 5, airy_y0: 0.3, airy_yp0: 0.0 },
+  wave: { L: 10, c: 1.0, mode: 'dalembert', nModes: 20, coeffs: null },
+  heat: { L: 10, alpha: 0.25, profile: 'step', coeffs: null, coeffsKey: null },
+  green: { zeta: 0.15, w0: 1.2, forceId: 'pulse' },
+};
+
+function mountTopicButtons() {
+  const c = document.getElementById('topic-buttons');
+  TOPICS.forEach(t => {
+    const b = document.createElement('button');
+    b.textContent = t.name;
+    b.dataset.id = t.id;
+    b.addEventListener('click', () => showTopic(t.id));
+    c.appendChild(b);
+  });
+}
+
+function showTopic(id) {
+  state.activeTopic = id;
+  document.querySelectorAll('#topic-buttons button').forEach(b => b.classList.toggle('active', b.dataset.id === id));
+  TOPICS.forEach(t => {
+    const card = document.getElementById(`card-${t.id}`);
+    card.style.display = t.id === id ? '' : 'none';
+  });
+  // Pause/restart animations based on visibility
+  if (id !== 'wave') stopWaveAnim();
+  if (id !== 'heat') stopHeatAnim();
+  // Render selected
+  renderActive();
+}
+
+function renderActive() {
+  const id = state.activeTopic;
+  if (id === 'direction') renderDirectionCard();
+  else if (id === 'oscillator') renderOscillatorCard();
+  else if (id === 'phase') renderPhaseCard();
+  else if (id === 'series') renderSeriesCard();
+  else if (id === 'wave') { renderWaveCard(); startWaveAnim(); }
+  else if (id === 'heat') { renderHeatCard(); startHeatAnim(); }
+  else if (id === 'green') renderGreenCard();
+}
+
+// Helper for slider wiring
+function wireSlider(sliderId, valId, fmt, onChange) {
+  const s = document.getElementById(sliderId);
+  const v = document.getElementById(valId);
+  const update = () => { v.textContent = fmt(parseFloat(s.value)); onChange(parseFloat(s.value)); };
+  s.addEventListener('input', update);
+  update();
+}
+
+// ── Build all cards ───────────────────────────────────────────────
+
+function buildCards() {
+  const C = document.getElementById('cards-container');
+
+  // 1 — Direction field card
+  const d1 = document.createElement('div');
+  d1.className = 'card'; d1.id = 'card-direction';
+  d1.innerHTML = `
+    <div class="card-inner">
+      <div class="card-header">
+        <h2>First-order ODEs &amp; direction fields</h2>
+        <div class="formula">$\\dfrac{dy}{dx} = f(x, y)$</div>
+        <div class="description">The arrows show the local slope field. Click anywhere on the plot to drop a seed and integrate the trajectory with RK4 in both directions.</div>
+      </div>
+      <div class="inline-controls">
+        <label style="color:var(--muted);font-size:0.88rem">Equation:</label>
+        <select id="dir-select">${ODES.map(o => `<option value="${o.id}">${o.label}</option>`).join('')}</select>
+        <button id="dir-clear">clear trajectories</button>
+      </div>
+      <div class="plot-container" id="plot-direction"></div>
+      <div class="hint">Click on the field to start a trajectory from that point.</div>
+    </div>`;
+  C.appendChild(d1);
+
+  // 2 — Damped oscillator card
+  const d2 = document.createElement('div');
+  d2.className = 'card'; d2.id = 'card-oscillator';
+  d2.innerHTML = `
+    <div class="card-inner">
+      <div class="card-header">
+        <h2>Damped driven harmonic oscillator</h2>
+        <div class="formula">$\\ddot y + 2\\zeta\\omega_0 \\dot y + \\omega_0^2 y = F\\cos(\\Omega t)$</div>
+        <div class="description">Sliders tune the damping ratio ζ, natural frequency ω₀, driving amplitude F and driving frequency Ω. Watch resonance emerge as Ω approaches ω₀.</div>
+      </div>
+      <div class="sliders">
+        <div class="slider-row"><label>ζ</label><input type="range" id="osc-zeta" min="0" max="1.5" step="0.01" value="0.1"><span class="val" id="osc-zeta-v"></span></div>
+        <div class="slider-row"><label>ω₀</label><input type="range" id="osc-w0" min="0.3" max="3" step="0.01" value="1.5"><span class="val" id="osc-w0-v"></span></div>
+        <div class="slider-row"><label>Ω</label><input type="range" id="osc-Om" min="0.1" max="4" step="0.01" value="1.5"><span class="val" id="osc-Om-v"></span></div>
+        <div class="slider-row"><label>F</label><input type="range" id="osc-F" min="0" max="3" step="0.01" value="1.0"><span class="val" id="osc-F-v"></span></div>
+      </div>
+      <div class="info-line" id="info-oscillator"></div>
+      <div class="plot-container" id="plot-oscillator"></div>
+      <div class="plot-row">
+        <div class="plot-container" id="plot-oscillator-resp"></div>
+        <div class="plot-container" id="plot-oscillator-roots"></div>
+      </div>
+    </div>`;
+  C.appendChild(d2);
+
+  // 3 — Phase portrait card
+  const d3 = document.createElement('div');
+  d3.className = 'card'; d3.id = 'card-phase';
+  d3.innerHTML = `
+    <div class="card-inner">
+      <div class="card-header">
+        <h2>Phase portrait for a linear 2×2 system</h2>
+        <div class="formula">$\\dot{\\mathbf x} = A\\,\\mathbf x$, with $A = \\begin{pmatrix}a & b\\\\ c & d\\end{pmatrix}$</div>
+        <div class="description">Edit the matrix entries and watch trajectories, eigenvalues and eigenlines update. The classification follows from the trace–determinant plane.</div>
+      </div>
+      <div class="matrix-label">Matrix A:</div>
+      <div class="matrix-grid">
+        <input id="A-a" type="number" step="0.1" value="0">
+        <input id="A-b" type="number" step="0.1" value="1">
+        <input id="A-c" type="number" step="0.1" value="-1">
+        <input id="A-d" type="number" step="0.1" value="-0.2">
+      </div>
+      <div class="inline-controls">
+        <button class="pill" data-preset="spiral">stable spiral</button>
+        <button class="pill" data-preset="centre">centre</button>
+        <button class="pill" data-preset="saddle">saddle</button>
+        <button class="pill" data-preset="stableNode">stable node</button>
+        <button class="pill" data-preset="unstableSpiral">unstable spiral</button>
+      </div>
+      <div class="info-line" id="info-phase"></div>
+      <div class="plot-row">
+        <div class="plot-container" id="plot-phase"></div>
+        <div class="plot-container" id="plot-phase-eig"></div>
+      </div>
+    </div>`;
+  C.appendChild(d3);
+
+  // 4 — Series solutions card
+  const d4 = document.createElement('div');
+  d4.className = 'card'; d4.id = 'card-series';
+  d4.innerHTML = `
+    <div class="card-inner">
+      <div class="card-header">
+        <h2>Variable coefficients: Bessel, Legendre &amp; Airy</h2>
+        <div class="formula">Frobenius / power-series methods for variable-coefficient ODEs</div>
+        <div class="description">Pick a family. Bessel and Legendre use stable recurrences; the Airy equation $y'' = xy$ is integrated directly by RK4 from initial conditions you choose.</div>
+      </div>
+      <div class="inline-controls">
+        <button class="pill" data-mode="bessel">Bessel J_n</button>
+        <button class="pill" data-mode="legendre">Legendre P_n</button>
+        <button class="pill" data-mode="airy">Airy y''=xy</button>
+      </div>
+      <div class="sliders" id="series-sliders">
+        <div class="slider-row" id="series-besselN-row"><label>Bessel n</label><input type="range" id="series-besselN" min="0" max="5" step="1" value="3"><span class="val" id="series-besselN-v"></span></div>
+        <div class="slider-row" id="series-legN-row"><label>Legendre n</label><input type="range" id="series-legN" min="0" max="5" step="1" value="5"><span class="val" id="series-legN-v"></span></div>
+        <div class="slider-row" id="series-y0-row"><label>Airy y₀</label><input type="range" id="series-y0" min="-1" max="1" step="0.01" value="0.3"><span class="val" id="series-y0-v"></span></div>
+        <div class="slider-row" id="series-yp0-row"><label>Airy y'₀</label><input type="range" id="series-yp0" min="-1" max="1" step="0.01" value="0.0"><span class="val" id="series-yp0-v"></span></div>
+      </div>
+      <div class="info-line" id="info-series"></div>
+      <div class="plot-container" id="plot-series"></div>
+    </div>`;
+  C.appendChild(d4);
+
+  // 5 — Wave equation card
+  const d5 = document.createElement('div');
+  d5.className = 'card'; d5.id = 'card-wave';
+  d5.innerHTML = `
+    <div class="card-inner">
+      <div class="card-header">
+        <h2>Wave equation in 1D</h2>
+        <div class="formula">$u_{tt} = c^2\\, u_{xx}$ on $[0, L]$ with $u(0,t) = u(L,t) = 0$</div>
+        <div class="description">Switch between d'Alembert's travelling-wave solution (with reflections at the fixed ends) and the separation-of-variables normal-mode sum.</div>
+      </div>
+      <div class="inline-controls">
+        <button class="pill" data-wmode="dalembert">d'Alembert</button>
+        <button class="pill" data-wmode="modes">normal modes</button>
+        <button id="wave-play">play</button>
+        <button id="wave-pause">pause</button>
+        <button id="wave-reset">reset</button>
+      </div>
+      <div class="sliders">
+        <div class="slider-row"><label>c</label><input type="range" id="wave-c" min="0.2" max="3" step="0.01" value="1.0"><span class="val" id="wave-c-v"></span></div>
+        <div class="slider-row"><label>modes</label><input type="range" id="wave-nModes" min="1" max="40" step="1" value="20"><span class="val" id="wave-nModes-v"></span></div>
+      </div>
+      <div class="plot-container" id="plot-wave"></div>
+    </div>`;
+  C.appendChild(d5);
+
+  // 6 — Heat equation card
+  const d6 = document.createElement('div');
+  d6.className = 'card'; d6.id = 'card-heat';
+  d6.innerHTML = `
+    <div class="card-inner">
+      <div class="card-header">
+        <h2>Heat equation in 1D</h2>
+        <div class="formula">$u_t = \\alpha\\, u_{xx}$ on $[0, L]$ with $u(0,t) = u(L,t) = 0$</div>
+        <div class="description">The Fourier sine series of the initial profile decays mode-by-mode at rate $\\alpha (n\\pi/L)^2$. Higher modes fade first, smoothing sharp features quickly.</div>
+      </div>
+      <div class="inline-controls">
+        <label style="color:var(--muted);font-size:0.88rem">Initial profile:</label>
+        <select id="heat-profile">
+          <option value="step">step (characteristic fn)</option>
+          <option value="triangle">triangle</option>
+          <option value="sine">half-sine</option>
+          <option value="spike">Gaussian spike</option>
+        </select>
+        <button id="heat-play">play</button>
+        <button id="heat-pause">pause</button>
+        <button id="heat-reset">reset</button>
+      </div>
+      <div class="sliders">
+        <div class="slider-row"><label>α</label><input type="range" id="heat-alpha" min="0.02" max="1.5" step="0.01" value="0.25"><span class="val" id="heat-alpha-v"></span></div>
+      </div>
+      <div class="plot-container" id="plot-heat"></div>
+    </div>`;
+  C.appendChild(d6);
+
+  // 7 — Green's function card
+  const d7 = document.createElement('div');
+  d7.className = 'card'; d7.id = 'card-green';
+  d7.innerHTML = `
+    <div class="card-inner">
+      <div class="card-header">
+        <h2>Green's function for the driven oscillator</h2>
+        <div class="formula">$y(t) = \\displaystyle\\int_0^{t} G(t - \\tau)\\, F(\\tau)\\, d\\tau$</div>
+        <div class="description">Convolve the impulse-response kernel $G(t)$ of $\\ddot y + 2\\zeta\\omega_0 \\dot y + \\omega_0^2 y = F(t)$ with an arbitrary forcing $F(t)$ chosen below.</div>
+      </div>
+      <div class="inline-controls">
+        <label style="color:var(--muted);font-size:0.88rem">Forcing F(t):</label>
+        <select id="green-force">${FORCES.map(f => `<option value="${f.id}">${f.label}</option>`).join('')}</select>
+      </div>
+      <div class="sliders">
+        <div class="slider-row"><label>ζ</label><input type="range" id="green-zeta" min="0.01" max="1.2" step="0.01" value="0.15"><span class="val" id="green-zeta-v"></span></div>
+        <div class="slider-row"><label>ω₀</label><input type="range" id="green-w0" min="0.3" max="3" step="0.01" value="1.2"><span class="val" id="green-w0-v"></span></div>
+      </div>
+      <div class="plot-row">
+        <div class="plot-container" id="plot-green-kernel"></div>
+        <div class="plot-container" id="plot-green-resp"></div>
+      </div>
+    </div>`;
+  C.appendChild(d7);
+}
+
+// ── Wire up widgets ───────────────────────────────────────────────
+
+function wireWidgets() {
+  // Direction field
+  document.getElementById('dir-select').addEventListener('change', e => {
+    state.direction.odeId = e.target.value;
+    state.direction.trajectories = [];
+    renderDirectionCard();
+  });
+  document.getElementById('dir-clear').addEventListener('click', () => {
+    state.direction.trajectories = [];
+    renderDirectionCard();
+  });
+
+  // Oscillator
+  wireSlider('osc-zeta', 'osc-zeta-v', v => v.toFixed(2), v => { state.oscillator.zeta = v; renderOscillatorCard(); });
+  wireSlider('osc-w0',   'osc-w0-v',   v => v.toFixed(2), v => { state.oscillator.w0 = v; renderOscillatorCard(); });
+  wireSlider('osc-Om',   'osc-Om-v',   v => v.toFixed(2), v => { state.oscillator.Omega = v; renderOscillatorCard(); });
+  wireSlider('osc-F',    'osc-F-v',    v => v.toFixed(2), v => { state.oscillator.F = v; renderOscillatorCard(); });
+
+  // Phase portrait
+  ['a','b','c','d'].forEach(k => {
+    const el = document.getElementById(`A-${k}`);
+    el.addEventListener('input', () => {
+      const v = parseFloat(el.value);
+      if (isFinite(v)) { state.phase.A[k] = v; renderPhaseCard(); }
+    });
+  });
+  const presets = {
+    spiral:        { a: -0.2, b: 1,  c: -1, d: -0.2 },
+    centre:        { a: 0,    b: 1,  c: -1, d: 0 },
+    saddle:        { a: 1,    b: 0,  c: 0,  d: -1 },
+    stableNode:    { a: -2,   b: 0,  c: 0,  d: -0.5 },
+    unstableSpiral:{ a: 0.2,  b: 1,  c: -1, d: 0.2 },
+  };
+  document.querySelectorAll('#card-phase [data-preset]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const p = presets[btn.dataset.preset];
+      Object.assign(state.phase.A, p);
+      ['a','b','c','d'].forEach(k => document.getElementById(`A-${k}`).value = p[k]);
+      renderPhaseCard();
+    });
+  });
+
+  // Series
+  function setSeriesMode(m) {
+    state.series.mode = m;
+    document.querySelectorAll('#card-series [data-mode]').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
+    document.getElementById('series-besselN-row').style.display = m === 'bessel' ? '' : 'none';
+    document.getElementById('series-legN-row').style.display    = m === 'legendre' ? '' : 'none';
+    document.getElementById('series-y0-row').style.display      = m === 'airy' ? '' : 'none';
+    document.getElementById('series-yp0-row').style.display     = m === 'airy' ? '' : 'none';
+    renderSeriesCard();
+  }
+  document.querySelectorAll('#card-series [data-mode]').forEach(btn => {
+    btn.addEventListener('click', () => setSeriesMode(btn.dataset.mode));
+  });
+  wireSlider('series-besselN','series-besselN-v', v => v.toFixed(0), v => { state.series.besselN = v|0; renderSeriesCard(); });
+  wireSlider('series-legN',   'series-legN-v',    v => v.toFixed(0), v => { state.series.legN = v|0;    renderSeriesCard(); });
+  wireSlider('series-y0',     'series-y0-v',      v => v.toFixed(2), v => { state.series.airy_y0 = v;   renderSeriesCard(); });
+  wireSlider('series-yp0',    'series-yp0-v',     v => v.toFixed(2), v => { state.series.airy_yp0 = v;  renderSeriesCard(); });
+  setSeriesMode('bessel');
+
+  // Wave
+  document.querySelectorAll('#card-wave [data-wmode]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.wave.mode = btn.dataset.wmode;
+      document.querySelectorAll('#card-wave [data-wmode]').forEach(b => b.classList.toggle('active', b === btn));
+      renderWaveCard();
+    });
+  });
+  document.querySelector('#card-wave [data-wmode="dalembert"]').classList.add('active');
+  document.getElementById('wave-play').addEventListener('click', startWaveAnim);
+  document.getElementById('wave-pause').addEventListener('click', stopWaveAnim);
+  document.getElementById('wave-reset').addEventListener('click', resetWave);
+  wireSlider('wave-c',      'wave-c-v',      v => v.toFixed(2), v => { state.wave.c = v; renderWaveCard(); });
+  wireSlider('wave-nModes', 'wave-nModes-v', v => v.toFixed(0), v => { state.wave.nModes = v|0; renderWaveCard(); });
+
+  // Heat
+  document.getElementById('heat-profile').addEventListener('change', e => { state.heat.profile = e.target.value; heatState.t = 0; renderHeatCard(); });
+  document.getElementById('heat-play').addEventListener('click', startHeatAnim);
+  document.getElementById('heat-pause').addEventListener('click', stopHeatAnim);
+  document.getElementById('heat-reset').addEventListener('click', resetHeat);
+  wireSlider('heat-alpha', 'heat-alpha-v', v => v.toFixed(2), v => { state.heat.alpha = v; renderHeatCard(); });
+
+  // Green's function
+  document.getElementById('green-force').addEventListener('change', e => { state.green.forceId = e.target.value; renderGreenCard(); });
+  wireSlider('green-zeta','green-zeta-v', v => v.toFixed(2), v => { state.green.zeta = v; renderGreenCard(); });
+  wireSlider('green-w0',  'green-w0-v',   v => v.toFixed(2), v => { state.green.w0 = v; renderGreenCard(); });
+}
+
+function init() {
+  mountTopicButtons();
+  buildCards();
+  wireWidgets();
+  showTopic('direction');
+}
+
+init();
+</script>
+</body>
+</html>
